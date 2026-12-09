@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; form-action 'none'; base-uri 'none'">
+<title>LM Conversor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<style>
+  :root{
+    --bg:#000; --card:#1a1a1a; --card2:#232323; --ink:#f5f5f7; --muted:#9a9aa3; --line:#2e2e33;
+    --pink:#f02ff0; --orchid:#df6fe0; --lilac:#d98ae8; --lav:#d5bbfb; --peri:#a6a0e4;
+    --sky:#a2b8f2; --blue:#74c3e8; --cyan:#62d2ee; --teal:#5cc5dc;
+    --violet:#ad1eec; --purple:#9019f0; --indigo:#6411f8; --deep:#4a0bf2;
+    --grad: linear-gradient(90deg,var(--pink) 0%,var(--lilac) 30%,var(--peri) 55%,var(--blue) 80%,var(--teal) 100%);
+    --grad-deep: linear-gradient(90deg,var(--pink),var(--violet) 45%,var(--indigo) 80%,var(--deep));
+    --ok:#62d2ee; --warn:#f0a3d8; --err:#ff6b8a;
+    --font: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --r:18px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-stretch:100%;font-weight:300;font-size:15px;line-height:1.55}
+  .wrap{max-width:1100px;margin:0 auto;padding:48px 20px 56px}
+  h1,h2,.big{font-family:var(--font);font-stretch:125%;font-variation-settings:"wdth" 125}
+  h1{margin:0;font-size:clamp(30px,5vw,48px);font-weight:400;letter-spacing:-.5px;line-height:1.15;
+     background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+  h2{margin:0 0 4px;font-size:19px;font-weight:400;letter-spacing:-.2px}
+  .lead{margin:0 0 22px;color:var(--muted);font-size:14px}
+  .sub{color:var(--ink);font-weight:500;margin:10px 0 28px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+  .logo{height:40px;width:auto;flex:none;margin-top:8px}
+
+  .panel{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px;overflow:hidden}
+  .panel.ctl::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 15% 0%,rgba(240,47,240,.12),transparent 55%),radial-gradient(ellipse at 90% 100%,rgba(98,210,238,.12),transparent 55%);pointer-events:none}
+  .panel > *{position:relative}
+  .panel+.panel{margin-top:22px}
+  .controls{display:flex;flex-wrap:wrap;gap:20px 28px;align-items:flex-end}
+  .field>label,.field>.lbl{display:block;font-size:13px;font-weight:500;color:var(--ink);margin-bottom:8px}
+  .hint{display:block;font-size:12px;color:var(--muted);margin-top:10px;min-height:18px}
+
+  .num{display:flex;align-items:center;border:1px solid var(--line);background:var(--card2);border-radius:999px;height:43px;overflow:hidden}
+  .num input{font:inherit;font-weight:500;font-size:18px;width:76px;text-align:center;background:transparent;border:0;color:var(--ink);-moz-appearance:textfield;appearance:textfield}
+  .num input::-webkit-outer-spin-button,.num input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .num button{border:0;border-radius:0;background:transparent;width:40px;height:100%;padding:0;font-size:20px;font-weight:400;color:var(--lilac)}
+  .num button:hover{background:#2c2c31}
+  .num:focus-within{border-color:var(--lilac)}
+  .num input:focus{outline:none}
+  .num .suf{color:var(--muted);font-size:13px;padding-right:4px}
+
+  .pills{display:flex;flex-wrap:wrap;gap:8px}
+  button{font:inherit;font-weight:500;font-size:15px;padding:10px 22px;border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer;border-radius:999px;transition:.15s}
+  button:hover:not(:disabled){border-color:var(--lilac)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--lilac);outline-offset:2px}
+  .pills button{padding:9px 18px;font-size:14px}
+  .pills button[aria-pressed="true"]{background:var(--grad-deep);border-color:transparent;color:#fff;box-shadow:0 6px 22px -8px rgba(144,25,240,.8)}
+  .seg{display:inline-flex;border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:3px}
+  .seg button{border:0;padding:7px 18px;font-size:14px;background:transparent}
+  .seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:#fff;color:#000}
+  .tabs{margin-bottom:22px}
+  .tabs button{padding:10px 26px;font-size:15px;display:inline-flex;align-items:center;gap:9px}
+  .tabs svg{width:16px;height:16px}
+
+  /* text inputs */
+  .tin{display:flex;align-items:center;border:1px solid var(--line);background:var(--card2);border-radius:14px;height:48px;padding:0 6px 0 16px;transition:.15s}
+  .tin:focus-within{border-color:var(--lilac)}
+  .tin input{flex:1;min-width:0;font:inherit;font-size:16px;font-weight:500;background:transparent;border:0;color:var(--ink);height:100%}
+  .tin input:focus{outline:none}
+  .tin.mono input{font-family:var(--mono);font-size:14px;font-weight:400}
+  .tin.bad{border-color:var(--err)}
+  .tin .u{color:var(--muted);font-size:13px;margin:0 6px}
+  .cp{flex:none;width:34px;height:34px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;border:1px solid transparent;color:var(--lilac)}
+  .cp:hover:not(:disabled){background:#2c2c31;border-color:var(--line)}
+  .cp svg{width:15px;height:15px;display:block}
+  .cp.done{background:var(--cyan);color:#000}
+  select{font:inherit;font-weight:500;font-size:15px;height:43px;padding:0 38px 0 18px;border:1px solid var(--line);border-radius:999px;background:var(--card2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23d98ae8' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 16px center;color:var(--ink);appearance:none;-webkit-appearance:none;cursor:pointer}
+
+  /* units grid */
+  .ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  .ucard{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px 16px;transition:.15s}
+  .ucard:focus-within{border-color:var(--lilac)}
+  .ucard.src{border-color:transparent;background:linear-gradient(var(--card2),var(--card2)) padding-box,var(--grad-deep) border-box}
+  .ucard label{display:flex;justify-content:space-between;font-size:13px;font-weight:500;color:var(--muted)}
+  .ucard label em{font-style:normal;color:var(--lilac)}
+  .ucard .row{display:flex;align-items:center;gap:6px;margin-top:4px}
+  .ucard input{flex:1;min-width:0;font-family:var(--font);font-stretch:125%;font-variation-settings:"wdth" 125;font-size:26px;font-weight:400;background:transparent;border:0;color:var(--ink);padding:2px 0}
+  .ucard input:focus{outline:none}
+
+  .dims{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-end}
+  .dims .tin{width:150px}
+  .dims .x{color:var(--muted);font-size:20px;padding-bottom:10px}
+  .results{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+  .chip{display:flex;align-items:center;gap:10px;background:#111114;border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 18px}
+  .chip b{font-weight:500;font-size:17px}
+  .chip span{color:var(--muted);font-size:13px}
+  .fgroups{display:grid;gap:14px}
+  .fgroup{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start}
+  .fgl{font-size:12px;font-weight:500;color:var(--muted);padding-top:10px;text-transform:uppercase;letter-spacing:.06em}
+  .pills button small{font-size:12px;font-weight:400;color:var(--muted);margin-left:7px}
+  .pills button[aria-pressed="true"] small{color:rgba(255,255,255,.8)}
+  .divider{height:1px;background:var(--line);margin:24px 0}
+
+  /* color */
+  .cgrid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:22px;align-items:start}
+  .swatchwrap{position:relative;border-radius:var(--r);overflow:hidden;aspect-ratio:1/1;
+    background:repeating-conic-gradient(#2a2a2e 0% 25%,#1c1c1f 0% 50%) 0 0/20px 20px;border:1px solid var(--line)}
+  .swatch{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:18px}
+  .swatch .big{font-size:26px;font-weight:400;letter-spacing:-.3px}
+  .swatch small{font-size:13px;opacity:.8}
+  .pick{position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;font-weight:500;cursor:pointer;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px)}
+  .pick:hover{border-color:#fff}
+  .pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
+  .pick svg{width:14px;height:14px}
+  .contrast{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .ctile{border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+  .ctile .aa{font-size:22px;font-weight:600;line-height:1}
+  .ctile .ratio{font-size:13px;margin-top:6px;opacity:.9}
+  .tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;margin-left:4px;vertical-align:1px}
+  .tag.ok{background:rgba(98,210,238,.2);color:var(--cyan)}
+  .tag.no{background:rgba(255,107,138,.18);color:var(--err)}
+  .ctile.onw{background:#fff}.ctile.onb{background:#000}
+  .crows{display:grid;gap:10px}
+  .crow{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:12px}
+  .crow > label{font-size:13px;font-weight:500;color:var(--ink)}
+  .crow > label small{display:block;color:var(--muted);font-weight:400;font-size:11px;line-height:1.2}
+  .warn{display:block;font-size:12px;color:var(--warn);margin-top:8px;min-height:18px}
+
+  .note{color:var(--muted);font-size:13px;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+  .contact{color:var(--muted);font-size:13px;margin:8px 0 0}
+  .contact a{color:var(--lilac);text-decoration:none;border-bottom:1px solid rgba(217,138,232,.4)}
+  .contact a:hover{color:var(--cyan);border-color:var(--cyan)}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  @media (max-width:800px){
+    .cgrid{grid-template-columns:1fr}
+    .swatchwrap{aspect-ratio:16/9}
+  }
+  @media (max-width:600px){
+    .top{flex-direction:column-reverse;gap:20px}.logo{height:32px;margin-top:0}
+    .wrap{padding:32px 16px 40px}
+    .panel{padding:18px}
+    .tabs{display:flex}.tabs button{flex:1;justify-content:center;padding:10px 12px}
+    .ugrid{grid-template-columns:1fr 1fr;gap:10px}
+    .ucard input{font-size:21px}
+    .dims .tin{width:calc(50% - 30px)}
+    .crow{grid-template-columns:1fr;gap:4px}
+    .fgroup{grid-template-columns:1fr;gap:6px}.fgl{padding-top:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>LM Conversor</h1>
+      <p class="sub">Convierte medidas a píxeles (y al revés) y colores entre HEX, RGB, HSL, HSB, CMYK, LAB y más</p>
+    </div>
+    <img class="logo" alt="Leytonmedia" width="640" height="108" src="data:image/webp;base64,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">
+  </header>
+
+  <div class="seg tabs" role="tablist" aria-label="Tipo de conversor">
+    <button type="button" role="tab" id="tab-m" aria-selected="true" aria-controls="view-m">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="5" width="14" height="6" rx="1.2"/><path d="M4 5v2.5M7 5v3.5M10 5v2.5M13 5v3.5"/></svg>Medidas</button>
+    <button type="button" role="tab" id="tab-c" aria-selected="false" aria-controls="view-c" tabindex="-1">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5c3.6 0 6.5 2.6 6.5 5.8 0 1.8-1.5 2.7-3 2.7H10a1.3 1.3 0 0 0-.9 2.2c.6.7.1 2.3-1.1 2.3C4.4 14.5 1.5 11.6 1.5 8S4.4 1.5 8 1.5Z"/><circle cx="5" cy="7" r=".9" fill="currentColor"/><circle cx="8" cy="4.6" r=".9" fill="currentColor"/><circle cx="11" cy="6" r=".9" fill="currentColor"/></svg>Colores</button>
+  </div>
+
+  <!-- ================= MEDIDAS ================= -->
+  <section id="view-m" role="tabpanel" aria-labelledby="tab-m">
+    <div class="panel ctl">
+      <div class="controls">
+        <div class="field">
+          <label for="dpi">Resolución (PPI / DPI)</label>
+          <div class="num">
+            <button type="button" id="dpiMinus" aria-label="Restar uno">−</button>
+            <input type="number" id="dpi" value="300" min="1" max="4800" inputmode="numeric">
+            <button type="button" id="dpiPlus" aria-label="Sumar uno">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl" id="dpiLbl">Resoluciones comunes</span>
+          <div class="pills" id="dpiPresets" role="group" aria-labelledby="dpiLbl">
+            <button type="button" data-dpi="72" aria-pressed="false">72 · Web</button>
+            <button type="button" data-dpi="96" aria-pressed="false">96 · CSS</button>
+            <button type="button" data-dpi="150" aria-pressed="false">150</button>
+            <button type="button" data-dpi="300" aria-pressed="true">300 · Imprenta</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="base">Base para rem / em</label>
+          <div class="num">
+            <button type="button" id="baseMinus" aria-label="Restar uno">−</button>
+            <input type="number" id="base" value="16" min="1" max="200" inputmode="numeric">
+            <button type="button" id="basePlus" aria-label="Sumar uno">+</button>
+          </div>
+        </div>
+      </div>
+      <span class="hint">Las medidas físicas (mm, cm, pulgadas, puntos) se pasan a píxeles según la resolución. Al cambiarla, se mantiene fija la última unidad que escribiste.</span>
+    </div>
+
+    <div class="panel">
+      <h2>Unidades</h2>
+      <p class="lead">Escribe un valor en cualquier casilla y el resto se calcula al instante. El botón copia el valor con su unidad.</p>
+      <div class="ugrid" id="ugrid"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Tamaño de documento</h2>
+      <p class="lead">Calcula cuántos píxeles necesitas para un formato de impresión, o qué tamaño físico tiene una imagen.</p>
+      <div class="dims">
+        <div class="field">
+          <label for="dw">Ancho</label>
+          <div class="tin"><input id="dw" inputmode="decimal" autocomplete="off" value="210"></div>
+        </div>
+        <span class="x" aria-hidden="true">×</span>
+        <div class="field">
+          <label for="dh">Alto</label>
+          <div class="tin"><input id="dh" inputmode="decimal" autocomplete="off" value="297"></div>
+        </div>
+        <div class="field">
+          <label for="du">Unidad</label>
+          <select id="du">
+            <option value="mm" selected>mm</option>
+            <option value="cm">cm</option>
+            <option value="in">pulgadas</option>
+            <option value="px">px</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-top:18px">
+        <span class="lbl">Formatos</span>
+        <div class="fgroups" id="formats"></div>
+      </div>
+      <div class="results" id="dimResults" aria-live="polite"></div>
+      <span class="hint" id="dimHint"></span>
+    </div>
+  </section>
+
+  <!-- ================= COLORES ================= -->
+  <section id="view-c" role="tabpanel" aria-labelledby="tab-c" hidden>
+    <div class="panel ctl">
+      <div class="field">
+        <label for="cin">Pega cualquier color</label>
+        <div class="tin mono" id="cinBox"><input id="cin" autocomplete="off" spellcheck="false" placeholder="#F02FF0, rgb(240 47 240), hsl(300 87% 56%), cmyk(0 80 0 6), tomato…"></div>
+      </div>
+      <span class="hint" id="cinHint">Acepta HEX, RGB, HSL, HSB/HSV, HWB, CMYK, LAB, LCH, OKLAB, OKLCH y nombres CSS (en inglés).</span>
+    </div>
+
+    <div class="panel">
+      <div class="cgrid">
+        <div>
+          <div class="swatchwrap">
+            <div class="swatch" id="swatch">
+              <label class="pick"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.5 2.5l3 3-7.5 7.5H3v-3z"/><path d="M8.5 4.5l3 3"/></svg>Elegir<input type="color" id="picker" aria-label="Selector de color"></label>
+              <span class="big" id="swHex">#F02FF0</span>
+              <small id="swInfo"></small>
+            </div>
+          </div>
+          <div class="contrast" aria-label="Contraste WCAG">
+            <div class="ctile onw" id="cw"><div class="aa">Aa</div><div class="ratio"></div></div>
+            <div class="ctile onb" id="cb"><div class="aa">Aa</div><div class="ratio"></div></div>
+          </div>
+          <span class="hint">Contraste del color como texto sobre fondo blanco y negro (WCAG 2.1).</span>
+        </div>
+        <div>
+          <h2>Formatos</h2>
+          <p class="lead">También puedes editar cualquier fila: los demás formatos se actualizan solos.</p>
+          <div class="crows" id="crows"></div>
+          <span class="warn" id="gamut" aria-live="polite"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <span class="sr" id="status" role="status"></span>
+  <p class="note">🔒 LM Conversor trabaja de forma 100% local: todos los cálculos se hacen dentro de tu navegador y no se envía nada a ningún servidor. CMYK es una conversión aproximada sin perfil ICC; para imprenta revisa siempre con el perfil de tu proveedor.</p>
+  <p class="contact">Más información, escríbeme a <a href="mailto:carolina.quiroz@leytonmedia.com">carolina.quiroz@leytonmedia.com</a></p>
+</div>
+
+<script>
+"use strict";
+(() => {
+  const $ = s => document.querySelector(s);
+  const COPY_ICO = '<svg viewBox="0 0 12 12"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 2.2V2a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h.2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
+  const OK_ICO = '<svg viewBox="0 0 12 12"><path d="M2 6.3l2.6 2.5L10 3.4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+
+  // trims trailing zeros; returns '' for non-finite
+  const fmt = (n, d = 2) => {
+    if (!Number.isFinite(n)) return '';
+    const s = String(+n.toFixed(d));
+    return s === '-0' ? '0' : s;
+  };
+  const parseNum = s => {
+    const t = String(s).trim().replace(/\s/g, '').replace(',', '.');
+    if (t === '' || !/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t)) return NaN;
+    return parseFloat(t);
+  };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  // ---------- copy ----------
+  const status = $('#status');
+  function fallbackCopy(s) {
+    const ta = document.createElement('textarea');
+    ta.value = s; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, s.length);
+    let ok = false; try { ok = document.execCommand('copy'); } catch {}
+    ta.remove(); return ok;
+  }
+  async function copy(btn, s) {
+    if (!s) return;
+    let ok = false;
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(s); ok = true; } } catch {}
+    if (!ok) ok = fallbackCopy(s);
+    status.textContent = ok ? `Copiado: ${s}` : 'No se pudo copiar. Selecciona el texto y cópialo a mano.';
+    if (!ok) return;
+    btn.classList.add('done'); btn.innerHTML = OK_ICO;
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.classList.remove('done'); btn.innerHTML = COPY_ICO; }, 1400);
+  }
+  const copyBtn = (label) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'cp'; b.innerHTML = COPY_ICO; b.setAttribute('aria-label', label);
+    return b;
+  };
+
+  // ---------- tabs ----------
+  const tabs = [$('#tab-m'), $('#tab-c')];
+  function selectTab(t) {
+    tabs.forEach(x => {
+      const on = x === t;
+      x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1;
+      $('#' + x.getAttribute('aria-controls')).hidden = !on;
+    });
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => selectTab(t));
+    t.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      selectTab(n); n.focus();
+    });
+  });
+
+  // =====================================================
+  // MEDIDAS
+  // =====================================================
+  // every unit converts to/from inches; px and rem depend on dpi / base
+  const UNITS = [
+    { id: 'px',  name: 'Píxeles',     d: 2, toIn: (v, c) => v / c.dpi,         fromIn: (i, c) => i * c.dpi },
+    { id: 'mm',  name: 'Milímetros',  d: 2, toIn: v => v / 25.4,               fromIn: i => i * 25.4 },
+    { id: 'cm',  name: 'Centímetros', d: 3, toIn: v => v / 2.54,               fromIn: i => i * 2.54 },
+    { id: 'in',  name: 'Pulgadas',    d: 4, toIn: v => v,                      fromIn: i => i },
+    { id: 'pt',  name: 'Puntos',      d: 2, toIn: v => v / 72,                 fromIn: i => i * 72 },
+    { id: 'pc',  name: 'Picas',       d: 3, toIn: v => v / 6,                  fromIn: i => i * 6 },
+    { id: 'rem', name: 'rem / em',    d: 4, toIn: (v, c) => v * c.base / c.dpi, fromIn: (i, c) => i * c.dpi / c.base }
+  ];
+  const ugrid = $('#ugrid');
+  const uInputs = {};
+  UNITS.forEach(u => {
+    const card = document.createElement('div');
+    card.className = 'ucard';
+    card.innerHTML = `<label for="u-${u.id}">${u.name} <em>${u.id}</em></label><div class="row"><input id="u-${u.id}" inputmode="decimal" autocomplete="off" spellcheck="false"></div>`;
+    const inp = card.querySelector('input');
+    const b = copyBtn(`Copiar ${u.name.toLowerCase()}`);
+    b.addEventListener('click', () => inp.value && copy(b, inp.value + u.id));
+    card.querySelector('.row').appendChild(b);
+    ugrid.appendChild(card);
+    uInputs[u.id] = inp;
+    u.card = card;
+    inp.addEventListener('input', () => {
+      const v = parseNum(inp.value);
+      if (!Number.isFinite(v)) return;
+      src = { unit: u.id, value: v };
+      renderUnits(u.id);
+    });
+    inp.addEventListener('blur', () => renderUnits());
+  });
+
+  const dpiIn = $('#dpi'), baseIn = $('#base');
+  const cfg = () => ({
+    dpi: clamp(parseFloat(dpiIn.value) || 300, 1, 4800),
+    base: clamp(parseFloat(baseIn.value) || 16, 1, 200)
+  });
+  let src = { unit: 'cm', value: 10 };
+
+  function renderUnits(skip) {
+    const c = cfg();
+    const u0 = UNITS.find(u => u.id === src.unit);
+    const inches = u0.toIn(src.value, c);
+    UNITS.forEach(u => {
+      u.card.classList.toggle('src', u.id === src.unit);
+      if (u.id !== skip) uInputs[u.id].value = fmt(u.fromIn(inches, c), u.d);
+    });
+    $('#dpiPresets').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.dpi === c.dpi));
+    renderDims();
+  }
+
+  function stepper(input, minus, plus, min, max) {
+    const set = v => { input.value = clamp(Math.round(v), min, max); renderUnits(); };
+    minus.addEventListener('click', () => set((parseFloat(input.value) || min) - 1));
+    plus.addEventListener('click', () => set((parseFloat(input.value) || min) + 1));
+    input.addEventListener('input', () => { if (parseFloat(input.value) >= min) renderUnits(); });
+    input.addEventListener('change', () => set(parseFloat(input.value) || min));
+  }
+  stepper(dpiIn, $('#dpiMinus'), $('#dpiPlus'), 1, 4800);
+  stepper(baseIn, $('#baseMinus'), $('#basePlus'), 1, 200);
+  $('#dpiPresets').addEventListener('click', e => {
+    const b = e.target.closest('button[data-dpi]'); if (!b) return;
+    dpiIn.value = b.dataset.dpi; renderUnits();
+  });
+
+  // ---------- document size ----------
+  const px = (n, w, h) => ({ n, w, h, u: 'px', s: `${w}×${h}` });
+  const FORMAT_GROUPS = [
+    ['Impresión', [
+      { n: 'A3', w: 297, h: 420, u: 'mm' }, { n: 'A4', w: 210, h: 297, u: 'mm' }, { n: 'A5', w: 148, h: 210, u: 'mm' },
+      { n: 'Carta', w: 8.5, h: 11, u: 'in' }, { n: 'Oficio', w: 8.5, h: 13, u: 'in' },
+      { n: 'Foto 10×15', w: 10, h: 15, u: 'cm' }, { n: 'Tarjeta 9×5', w: 9, h: 5, u: 'cm' }
+    ]],
+    ['Pantalla', [px('HD', 1280, 720), px('Full HD', 1920, 1080), px('4K', 3840, 2160)]],
+    ['Instagram', [
+      px('Post cuadrado', 1080, 1080), px('Post vertical 4:5', 1080, 1350), px('Post vertical 3:4', 1080, 1440),
+      px('Post horizontal', 1080, 566), px('Story / Reel', 1080, 1920), px('Foto de perfil', 320, 320)
+    ]],
+    ['Facebook', [
+      px('Post cuadrado', 1080, 1080), px('Post vertical', 1080, 1350), px('Post con enlace', 1200, 630),
+      px('Story / Reel', 1080, 1920), px('Portada', 851, 315), px('Portada evento', 1920, 1005), px('Foto de perfil', 320, 320)
+    ]],
+    ['LinkedIn', [
+      px('Post cuadrado', 1200, 1200), px('Post vertical', 1080, 1350), px('Post horizontal', 1200, 627),
+      px('Portada perfil', 1584, 396), px('Portada empresa', 1128, 191), px('Logo / perfil', 400, 400)
+    ]]
+  ];
+  const FORMATS = FORMAT_GROUPS.flatMap(g => g[1]);
+  const dw = $('#dw'), dh = $('#dh'), du = $('#du'), fmts = $('#formats');
+  FORMAT_GROUPS.forEach(([title, list], gi) => {
+    const g = document.createElement('div');
+    g.className = 'fgroup';
+    g.innerHTML = `<span class="fgl" id="fg${gi}"></span><div class="pills" role="group" aria-labelledby="fg${gi}"></div>`;
+    g.querySelector('.fgl').textContent = title;
+    list.forEach(f => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = f.n; b.setAttribute('aria-pressed', 'false');
+      if (f.s) { const sm = document.createElement('small'); sm.textContent = f.s; b.appendChild(sm); }
+      b.addEventListener('click', () => { dw.value = f.w; dh.value = f.h; du.value = f.u; renderDims(); });
+      f.btn = b; g.querySelector('.pills').appendChild(b);
+    });
+    fmts.appendChild(g);
+  });
+  const DIM_TO_IN = { mm: v => v / 25.4, cm: v => v / 2.54, in: v => v, px: (v, c) => v / c.dpi };
+
+  function renderDims() {
+    const c = cfg(), w = parseNum(dw.value), h = parseNum(dh.value), u = du.value;
+    FORMATS.forEach(f => f.btn.setAttribute('aria-pressed', f.u === u && f.w === w && f.h === h));
+    [dw, dh].forEach(i => i.parentElement.classList.toggle('bad', i.value.trim() !== '' && !(parseNum(i.value) > 0)));
+    const out = $('#dimResults'); out.textContent = '';
+    if (!(w > 0 && h > 0)) { $('#dimHint').textContent = ''; return; }
+    const wi = DIM_TO_IN[u](w, c), hi = DIM_TO_IN[u](h, c);
+    const pxW = Math.round(wi * c.dpi), pxH = Math.round(hi * c.dpi);
+    const rows = [
+      [`${pxW} × ${pxH}`, 'px', `${pxW}×${pxH}px`],
+      [`${fmt(wi * 25.4, 1)} × ${fmt(hi * 25.4, 1)}`, 'mm', `${fmt(wi * 25.4, 1)}×${fmt(hi * 25.4, 1)}mm`],
+      [`${fmt(wi * 2.54, 2)} × ${fmt(hi * 2.54, 2)}`, 'cm', `${fmt(wi * 2.54, 2)}×${fmt(hi * 2.54, 2)}cm`],
+      [`${fmt(wi, 2)} × ${fmt(hi, 2)}`, 'pulgadas', `${fmt(wi, 2)}×${fmt(hi, 2)}in`]
+    ];
+    rows.forEach(([val, unit, txt]) => {
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.innerHTML = `<b></b><span></span>`;
+      chip.querySelector('b').textContent = val; chip.querySelector('span').textContent = unit;
+      const b = copyBtn(`Copiar tamaño en ${unit}`);
+      b.addEventListener('click', () => copy(b, txt));
+      chip.appendChild(b); out.appendChild(chip);
+    });
+    const mp = pxW * pxH / 1e6;
+    $('#dimHint').textContent = `A ${c.dpi} PPI · ${fmt(mp, 2)} megapíxeles · proporción ${ratio(pxW, pxH)}`;
+  }
+  function ratio(a, b) {
+    const g = (x, y) => y ? g(y, x % y) : x;
+    const d = g(a, b) || 1, ra = a / d, rb = b / d;
+    return ra <= 50 && rb <= 50 ? `${ra}:${rb}` : `${fmt(a / b, 3)}:1`;
+  }
+  [dw, dh].forEach(i => i.addEventListener('input', renderDims));
+  du.addEventListener('change', renderDims);
+
+  renderUnits();
+
+  // =====================================================
+  // COLORES
+  // =====================================================
+  // state: sRGB 0–255 floats + alpha
+  let C = { r: 240, g: 47, b: 240, a: 1 };
+
+  const M = (m, v) => [0, 1, 2].map(i => m[i][0] * v[0] + m[i][1] * v[1] + m[i][2] * v[2]);
+  const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const gam = c => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.sign(c) * Math.abs(c) ** (1 / 2.4) - 0.055);
+  const RGB2XYZ = [[0.41239079926595934, 0.357584339383878, 0.1804807884018343], [0.21263900587151027, 0.715168678767756, 0.07219231536073371], [0.01933081871559182, 0.11919477979462598, 0.9505321522496607]];
+  const XYZ2RGB = [[3.2409699419045226, -1.537383177570094, -0.4986107602930034], [-0.9692436362808796, 1.8759675015077202, 0.04155505740717559], [0.05563007969699366, -0.20397695888897652, 1.0569715142428786]];
+  const D65_D50 = [[1.0479298208405488, 0.022946793341019088, -0.05019222954313557], [0.029627815688159344, 0.990434484573249, -0.01707382502938514], [-0.009243058152591178, 0.015055144896577895, 0.7518742899580008]];
+  const D50_D65 = [[0.9554734527042182, -0.023098536874261423, 0.0632593086610217], [-0.028369706963208136, 1.0099954580058226, 0.021041398966943008], [0.012314001688319899, -0.020507696433477912, 1.3303659366080753]];
+  const D50 = [0.3457 / 0.3585, 1, (1 - 0.3457 - 0.3585) / 0.3585];
+  const LE = 216 / 24389, LK = 24389 / 27;
+  const toRad = d => d * Math.PI / 180;
+  const hueOf = (a, b) => { const h = Math.atan2(b, a) * 180 / Math.PI; return h < 0 ? h + 360 : h; };
+
+  function rgbToLab({ r, g, b }) {
+    const xyz = M(D65_D50, M(RGB2XYZ, [lin(r), lin(g), lin(b)])).map((v, i) => v / D50[i]);
+    const f = xyz.map(t => t > LE ? Math.cbrt(t) : (LK * t + 16) / 116);
+    return [116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])];
+  }
+  function labToRgb(L, a, b) {
+    const fy = (L + 16) / 116, fx = a / 500 + fy, fz = fy - b / 200;
+    const xyz = [
+      fx ** 3 > LE ? fx ** 3 : (116 * fx - 16) / LK,
+      L > LK * LE ? fy ** 3 : L / LK,
+      fz ** 3 > LE ? fz ** 3 : (116 * fz - 16) / LK
+    ].map((v, i) => v * D50[i]);
+    const [r, g, bb] = M(XYZ2RGB, M(D50_D65, xyz)).map(gam);
+    return { r, g, b: bb };
+  }
+  function rgbToOklab({ r, g, b }) {
+    const R = lin(r), G = lin(g), B = lin(b);
+    const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
+    const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
+    const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
+    return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+            1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+  }
+  function oklabToRgb(L, a, b) {
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+    const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+    const s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+    return { r: gam(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+             g: gam(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+             b: gam(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s) };
+  }
+  function rgbToHsx({ r, g, b }) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    let h = 0;
+    if (d > 0.002) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+    const l = (max + min) / 2;
+    return { h, max, min, d, l, sl: d ? d / (1 - Math.abs(2 * l - 1)) : 0, sv: max ? d / max : 0 };
+  }
+  const hslToRgb = (h, s, l) => {
+    const a = s * Math.min(l, 1 - l);
+    const f = n => { const k = (n + h / 30) % 12; return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
+    return { r: f(0), g: f(8), b: f(4) };
+  };
+  const hsvToRgb = (h, s, v) => {
+    const f = n => { const k = (n + h / 60) % 6; return 255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))); };
+    return { r: f(5), g: f(3), b: f(1) };
+  };
+  const hwbToRgb = (h, w, bk) => {
+    if (w + bk >= 1) { const g = 255 * w / (w + bk); return { r: g, g, b: g }; }
+    const c = hslToRgb(h, 1, .5), k = 1 - w - bk;
+    return { r: c.r * k + 255 * w, g: c.g * k + 255 * w, b: c.b * k + 255 * w };
+  };
+  const hex2 = v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0').toUpperCase();
+  const normH = h => ((h % 360) + 360) % 360;
+
+  // --- tokenizer: numbers with optional % ---
+  function nums(s) {
+    const out = [];
+    const re = /(-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(%|deg|turn|rad)?/gi;
+    let m;
+    while ((m = re.exec(s))) {
+      let v = parseFloat(m[1]); const u = (m[2] || '').toLowerCase();
+      if (u === 'turn') v *= 360; else if (u === 'rad') v *= 180 / Math.PI;
+      out.push({ v, pct: u === '%' });
+    }
+    return out;
+  }
+  const alphaOf = t => t ? clamp(t.pct ? t.v / 100 : t.v, 0, 1) : 1;
+  const pct01 = t => t.v / 100; // percentages (with or without %) → 0–1
+
+  // each parser: string → {r,g,b,a} or null
+  const PARSE = {
+    hex(s) {
+      const m = s.trim().match(/^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+      if (!m) return null;
+      let h = m[1]; if (h.length <= 4) h = [...h].map(c => c + c).join('');
+      return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1 };
+    },
+    rgb(s) {
+      const n = nums(s); if (n.length < 3) return null;
+      const ch = t => t.pct ? t.v * 2.55 : t.v;
+      const maxv = Math.max(...n.slice(0, 3).map(t => t.pct ? 0 : t.v));
+      // values all ≤ 1 with decimals → treat as 0–1 floats
+      const unit = n.slice(0, 3).every(t => !t.pct && t.v <= 1) && n.slice(0, 3).some(t => t.v % 1) && maxv <= 1;
+      const f = t => unit ? t.v * 255 : ch(t);
+      return { r: f(n[0]), g: f(n[1]), b: f(n[2]), a: alphaOf(n[3]) };
+    },
+    hsl(s) { const n = nums(s); if (n.length < 3) return null; return { ...hslToRgb(normH(n[0].v), clamp(pct01(n[1]), 0, 1), clamp(pct01(n[2]), 0, 1)), a: alphaOf(n[3]) }; },
+    hsb(s) { const n = nums(s); if (n.length < 3) return null; return { ...hsvToRgb(normH(n[0].v), clamp(pct01(n[1]), 0, 1), clamp(pct01(n[2]), 0, 1)), a: alphaOf(n[3]) }; },
+    hwb(s) { const n = nums(s); if (n.length < 3) return null; return { ...hwbToRgb(normH(n[0].v), clamp(pct01(n[1]), 0, 1), clamp(pct01(n[2]), 0, 1)), a: alphaOf(n[3]) }; },
+    cmyk(s) {
+      const n = nums(s); if (n.length < 4) return null;
+      const frac = n.slice(0, 4).every(t => !t.pct && t.v <= 1) && n.slice(0, 4).some(t => t.v % 1);
+      const [c, m, y, k] = n.slice(0, 4).map(t => clamp(frac ? t.v : t.v / 100, 0, 1));
+      return { r: 255 * (1 - c) * (1 - k), g: 255 * (1 - m) * (1 - k), b: 255 * (1 - y) * (1 - k), a: 1 };
+    },
+    lab(s) { const n = nums(s); if (n.length < 3) return null; return { ...labToRgb(n[0].v, n[1].v, n[2].v), a: alphaOf(n[3]) }; },
+    lch(s) { const n = nums(s); if (n.length < 3) return null; const h = toRad(n[2].v); return { ...labToRgb(n[0].v, n[1].v * Math.cos(h), n[1].v * Math.sin(h)), a: alphaOf(n[3]) }; },
+    oklab(s) { const n = nums(s); if (n.length < 3) return null; const L = n[0].pct || n[0].v > 1 ? n[0].v / 100 : n[0].v; return { ...oklabToRgb(L, n[1].v, n[2].v), a: alphaOf(n[3]) }; },
+    oklch(s) {
+      const n = nums(s); if (n.length < 3) return null;
+      const L = n[0].pct || n[0].v > 1 ? n[0].v / 100 : n[0].v, h = toRad(n[2].v);
+      return { ...oklabToRgb(L, n[1].v * Math.cos(h), n[1].v * Math.sin(h)), a: alphaOf(n[3]) };
+    }
+  };
+
+  // formatters: state → string
+  const FORMAT = {
+    hex: c => '#' + hex2(c.r) + hex2(c.g) + hex2(c.b) + (c.a < 1 ? hex2(c.a * 255) : ''),
+    rgb: c => { const v = [c.r, c.g, c.b].map(x => Math.round(clamp(x, 0, 255))).join(', '); return c.a < 1 ? `rgba(${v}, ${fmt(c.a, 2)})` : `rgb(${v})`; },
+    hsl: c => { const h = rgbToHsx(c); const v = `${fmt(h.h, 0)}, ${fmt(h.sl * 100, 0)}%, ${fmt(h.l * 100, 0)}%`; return c.a < 1 ? `hsla(${v}, ${fmt(c.a, 2)})` : `hsl(${v})`; },
+    hsb: c => { const h = rgbToHsx(c); return `hsb(${fmt(h.h, 0)}, ${fmt(h.sv * 100, 0)}%, ${fmt(h.max * 100, 0)}%)`; },
+    hwb: c => { const h = rgbToHsx(c); return `hwb(${fmt(h.h, 0)} ${fmt(h.min * 100, 0)}% ${fmt((1 - h.max) * 100, 0)}%)`; },
+    cmyk: c => {
+      const r = c.r / 255, g = c.g / 255, b = c.b / 255, k = 1 - Math.max(r, g, b);
+      if (k >= 1) return 'cmyk(0%, 0%, 0%, 100%)';
+      const p = v => fmt(v * 100, 0) + '%';
+      return `cmyk(${p((1 - r - k) / (1 - k))}, ${p((1 - g - k) / (1 - k))}, ${p((1 - b - k) / (1 - k))}, ${p(k)})`;
+    },
+    lab: c => { const [L, a, b] = rgbToLab(c); return `lab(${fmt(L, 2)} ${fmt(a, 2)} ${fmt(b, 2)})`; },
+    lch: c => { const [L, a, b] = rgbToLab(c); const C = Math.hypot(a, b); return `lch(${fmt(L, 2)} ${fmt(C, 2)} ${C < 0.01 ? 0 : fmt(hueOf(a, b), 2)})`; },
+    oklab: c => { const [L, a, b] = rgbToOklab(c); return `oklab(${fmt(L * 100, 2)}% ${fmt(a, 4)} ${fmt(b, 4)})`; },
+    oklch: c => { const [L, a, b] = rgbToOklab(c); const C = Math.hypot(a, b); return `oklch(${fmt(L * 100, 2)}% ${fmt(C, 4)} ${C < 0.0001 ? 0 : fmt(hueOf(a, b), 2)})`; }
+  };
+
+  const ROWS = [
+    ['hex', 'HEX', 'Web, Figma'],
+    ['rgb', 'RGB', '0–255'],
+    ['hsl', 'HSL', 'CSS'],
+    ['hsb', 'HSB / HSV', 'Photoshop, Figma'],
+    ['hwb', 'HWB', 'CSS'],
+    ['cmyk', 'CMYK', 'Imprenta (aprox.)'],
+    ['lab', 'LAB', 'CIE D50'],
+    ['lch', 'LCH', 'CIE D50'],
+    ['oklab', 'OKLAB', 'CSS moderno'],
+    ['oklch', 'OKLCH', 'CSS moderno']
+  ];
+  const crows = $('#crows'), cIn = {};
+  ROWS.forEach(([k, name, sub]) => {
+    const row = document.createElement('div');
+    row.className = 'crow';
+    row.innerHTML = `<label for="c-${k}">${name}<small>${sub}</small></label><div class="tin mono"><input id="c-${k}" autocomplete="off" spellcheck="false"></div>`;
+    const inp = row.querySelector('input'), box = row.querySelector('.tin');
+    const b = copyBtn(`Copiar ${name}`);
+    b.addEventListener('click', () => copy(b, inp.value));
+    box.appendChild(b);
+    inp.addEventListener('input', () => {
+      const res = PARSE[k](inp.value);
+      box.classList.toggle('bad', !res && inp.value.trim() !== '');
+      if (res) setColor(res, 'c-' + k);
+    });
+    inp.addEventListener('blur', () => { box.classList.remove('bad'); renderColor(); });
+    cIn[k] = inp; crows.appendChild(row);
+  });
+
+  // main "paste anything" input
+  const ctx = document.createElement('canvas').getContext('2d');
+  function parseAny(s) {
+    s = s.trim(); if (!s) return null;
+    const hx = PARSE.hex(s); if (hx) return hx;
+    const fn = s.toLowerCase().match(/^([a-z]+)\s*\(/);
+    if (fn) {
+      const map = { rgb: 'rgb', rgba: 'rgb', hsl: 'hsl', hsla: 'hsl', hsb: 'hsb', hsv: 'hsb', hwb: 'hwb', cmyk: 'cmyk', lab: 'lab', lch: 'lch', oklab: 'oklab', oklch: 'oklch' };
+      return map[fn[1]] ? PARSE[map[fn[1]]](s) : null;
+    }
+    if (/^[a-z]+$/i.test(s)) {
+      ctx.fillStyle = '#000'; ctx.fillStyle = s; const a = ctx.fillStyle;
+      ctx.fillStyle = '#fff'; ctx.fillStyle = s; const b = ctx.fillStyle;
+      if (a === b && /^#[0-9a-f]{6}$/i.test(a)) return PARSE.hex(a);
+      if (a === b && a.startsWith('rgba')) return PARSE.rgb(a);
+      return null;
+    }
+    const n = nums(s);
+    if (n.length === 3 || (n.length === 4 && /\//.test(s))) return PARSE.rgb(s);
+    return null;
+  }
+  const cin = $('#cin'), cinBox = $('#cinBox'), cinHint = $('#cinHint');
+  const CIN_HINT = cinHint.textContent;
+  cin.addEventListener('input', () => {
+    const res = parseAny(cin.value);
+    const bad = !res && cin.value.trim() !== '';
+    cinBox.classList.toggle('bad', bad);
+    cinHint.textContent = bad ? 'No reconozco ese formato. Prueba con #RRGGBB, rgb(…), hsl(…), cmyk(…), lab(…)…' : CIN_HINT;
+    if (res) setColor(res, 'cin');
+  });
+
+  const picker = $('#picker');
+  picker.addEventListener('input', () => setColor(PARSE.hex(picker.value), 'picker'));
+
+  let lastGamut = false;
+  function setColor(c, skipId) {
+    const out = [c.r, c.g, c.b].some(v => v < -0.5 || v > 255.5 || Number.isNaN(v));
+    lastGamut = out;
+    C = { r: clamp(c.r || 0, 0, 255), g: clamp(c.g || 0, 0, 255), b: clamp(c.b || 0, 0, 255), a: c.a ?? 1 };
+    renderColor(skipId);
+  }
+
+  const lum = c => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+  const contrast = (l1, l2) => (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+
+  function renderColor(skipId) {
+    ROWS.forEach(([k]) => { if ('c-' + k !== skipId) cIn[k].value = FORMAT[k](C); });
+    const hex6 = '#' + hex2(C.r) + hex2(C.g) + hex2(C.b);
+    if (skipId !== 'picker') picker.value = hex6.toLowerCase();
+    const sw = $('#swatch');
+    sw.style.background = `rgba(${C.r}, ${C.g}, ${C.b}, ${C.a})`;
+    const L = lum(C);
+    sw.style.color = C.a >= .5 && contrast(L, 0) > contrast(L, 1) ? '#000' : '#fff';
+    $('#swHex').textContent = FORMAT.hex(C);
+    const hs = rgbToHsx(C);
+    $('#swInfo').textContent = `Luminancia ${fmt(L * 100, 1)}% · Tono ${fmt(hs.h, 0)}°`;
+
+    const solid = `rgb(${C.r}, ${C.g}, ${C.b})`;
+    [['#cw', 1, 'sobre blanco'], ['#cb', 0, 'sobre negro']].forEach(([id, bg, label]) => {
+      const el = $(id), r = contrast(L, bg);
+      el.querySelector('.aa').style.color = solid;
+      el.querySelector('.ratio').style.color = bg ? '#000' : '#fff';
+      const tag = (ok, t) => `<span class="tag ${ok ? 'ok' : 'no'}">${t}</span>`;
+      el.querySelector('.ratio').innerHTML = `${fmt(r, 2)}:1 ${label}<br>${tag(r >= 4.5, 'AA')}${tag(r >= 7, 'AAA')}${tag(r >= 3, 'AA grande')}`;
+    });
+    $('#gamut').textContent = lastGamut ? 'Ese color queda fuera de la gama sRGB: se muestra el más cercano posible en pantalla.' : '';
+  }
+
+  renderColor();
+})();
+</script>
+</body>
+</html>
